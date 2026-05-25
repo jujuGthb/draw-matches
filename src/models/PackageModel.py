@@ -1,143 +1,153 @@
+from pydantic import validator
+from typing import List, Optional, Union, Literal, Any
+from sdks.novavision.src.base.model import (
+    Package, Image, Inputs, Outputs, Configs, Response, Request, Output, Input, Config
+)
 
-from pydantic import Field, validator
-from typing import List, Optional, Union, Literal
-from sdks.novavision.src.base.model import Package, Image, Inputs, Configs, Outputs, Response, Request, Output, Input, Config
 
-
-class InputImage(Input):
-    name: Literal["inputImage"] = "inputImage"
+class InputImage1(Input):
+    name: Literal["InputImage1"] = "InputImage1"
     value: Union[List[Image], Image]
     type: str = "object"
 
     @validator("type", pre=True, always=True)
     def set_type_based_on_value(cls, value, values):
-        value = values.get('value')
-        if isinstance(value, Image):
-            return "object"
-        elif isinstance(value, list):
+        value = values.get("value")
+        if isinstance(value, list):
             return "list"
+        return "object"
 
     class Config:
-        title = "Image"
+        title = "Image 1"
 
 
-class OutputImage(Output):
-    name: Literal["outputImage"] = "outputImage"
-    value: Union[List[Image],Image]
+class InputImage2(Input):
+    name: Literal["InputImage2"] = "InputImage2"
+    value: Union[List[Image], Image]
     type: str = "object"
 
     @validator("type", pre=True, always=True)
     def set_type_based_on_value(cls, value, values):
-        value = values.get('value')
-        if isinstance(value, Image):
-            return "object"
-        elif isinstance(value, list):
+        value = values.get("value")
+        if isinstance(value, list):
             return "list"
+        return "object"
 
     class Config:
-        title = "Image"
+        title = "Image 2"
 
 
-class KeepSideFalse(Config):
-    name: Literal["False"] = "False"
-    value: Literal[False] = False
-    type: Literal["bool"] = "bool"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "Disable"
-
-
-class KeepSideTrue(Config):
-    name: Literal["True"] = "True"
-    value: Literal[True] = True
-    type: Literal["bool"] = "bool"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "Enable"
-
-
-class KeepSideBBox(Config):
-    """
-        Rotate image without catting off sides.
-    """
-    name: Literal["KeepSide"] = "KeepSide"
-    value: Union[KeepSideTrue, KeepSideFalse]
+class InputSIFTMatchDetections(Input):
+    name: Literal["InputSIFTMatchDetections"] = "InputSIFTMatchDetections"
+    value: Optional[Any]
     type: Literal["object"] = "object"
-    field: Literal["dropdownlist"] = "dropdownlist"
 
     class Config:
-        title = "Keep Sides"
+        title = "SIFT Match Detections"
 
 
-class Degree(Config):
-    """
-        Positive angles specify counterclockwise rotation while negative angles indicate clockwise rotation.
-    """
-    name: Literal["Degree"] = "Degree"
-    value: int = Field(ge=-359.0, le=359.0,default=0)
+class OutputVisualizationMatches(Output):
+    name: Literal["VisualizationMatches"] = "VisualizationMatches"
+    value: Optional[Any]
+    type: Literal["Image"] = "Image"
+
+    class Config:
+        title = "Visualization Matches"
+
+
+class MatchColorR(Config):
+    """Red channel value of the match line color (0-255). Default is 0."""
+    name: Literal["MatchColorR"] = "MatchColorR"
+    value: int = 0
     type: Literal["number"] = "number"
     field: Literal["textInput"] = "textInput"
-    placeHolder: Literal["[-359, 359]"] = "[-359, 359]"
 
     class Config:
-        title = "Angle"
+        title = "Match Color R"
+        json_schema_extra = {"shortDescription": "Red channel (0-255)"}
 
 
-class PackageInputs(Inputs):
-    inputImage: InputImage
-
-
-class PackageConfigs(Configs):
-    degree: Degree
-    drawBBox: KeepSideBBox
-
-
-class PackageOutputs(Outputs):
-    outputImage: OutputImage
-
-
-class PackageRequest(Request):
-    inputs: Optional[PackageInputs]
-    configs: PackageConfigs
+class MatchColorG(Config):
+    """Green channel value of the match line color (0-255). Default is 255."""
+    name: Literal["MatchColorG"] = "MatchColorG"
+    value: int = 255
+    type: Literal["number"] = "number"
+    field: Literal["textInput"] = "textInput"
 
     class Config:
-        json_schema_extra = {
-            "target": "configs"
-        }
+        title = "Match Color G"
+        json_schema_extra = {"shortDescription": "Green channel (0-255)"}
 
 
-class PackageResponse(Response):
-    outputs: PackageOutputs
+class MatchColorB(Config):
+    """Blue channel value of the match line color (0-255). Default is 0."""
+    name: Literal["MatchColorB"] = "MatchColorB"
+    value: int = 0
+    type: Literal["number"] = "number"
+    field: Literal["textInput"] = "textInput"
+
+    class Config:
+        title = "Match Color B"
+        json_schema_extra = {"shortDescription": "Blue channel (0-255)"}
 
 
-class PackageExecutor(Config):
-    name: Literal["Package"] = "Package"
-    value: Union[PackageRequest, PackageResponse]
+class DrawMatchesConfigs(Configs):
+    MatchColorR: MatchColorR
+    MatchColorG: MatchColorG
+    MatchColorB: MatchColorB
+
+
+class DrawMatchesInputs(Inputs):
+    InputImage1: InputImage1
+    InputImage2: InputImage2
+    InputSIFTMatchDetections: InputSIFTMatchDetections
+
+
+class DrawMatchesOutputs(Outputs):
+    VisualizationMatches: OutputVisualizationMatches
+
+
+class DrawMatchesRequest(Request):
+    inputs: Optional[DrawMatchesInputs]
+    configs: DrawMatchesConfigs
+
+    class Config:
+        json_schema_extra = {"target": "configs"}
+
+
+class DrawMatchesResponse(Response):
+    outputs: DrawMatchesOutputs
+
+
+class DrawMatches(Config):
+    """
+    Draws match lines between two images using SIFT match detections.
+    Takes two original images and the OutputDetections from the SIFT Comparison block.
+    Produces a side-by-side visualization with lines connecting matched keypoint pairs.
+    """
+    name: Literal["DrawMatches"] = "DrawMatches"
+    value: Union[DrawMatchesRequest, DrawMatchesResponse]
     type: Literal["object"] = "object"
     field: Literal["option"] = "option"
 
     class Config:
-        title = "Package"
-        json_schema_extra = {
-            "target": {
-                "value": 0
-            }
-        }
+        title = "Draw Matches"
+        json_schema_extra = {"target": {"value": 0}, "shortDescription": "Visualize matched keypoints"}
 
 
 class ConfigExecutor(Config):
+    """
+    Draw Matches — draws connection lines between matched keypoints across two images.
+    No API key required. Runs entirely on the local machine using OpenCV.
+    """
     name: Literal["ConfigExecutor"] = "ConfigExecutor"
-    value: Union[PackageExecutor]
+    value: Union[DrawMatches]
     type: Literal["executor"] = "executor"
     field: Literal["dependentDropdownlist"] = "dependentDropdownlist"
 
     class Config:
         title = "Task"
-        json_schema_extra = {
-            "target": "value"
-        }
+        json_schema_extra = {"target": "value"}
 
 
 class PackageConfigs(Configs):
@@ -145,6 +155,6 @@ class PackageConfigs(Configs):
 
 
 class PackageModel(Package):
+    name: Literal["DrawMatches"] = "DrawMatches"
     configs: PackageConfigs
     type: Literal["component"] = "component"
-    name: Literal["Package"] = "Package"

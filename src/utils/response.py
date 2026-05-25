@@ -1,15 +1,26 @@
-
 from sdks.novavision.src.helper.package import PackageHelper
-from components.Package.src.models.PackageModel import PackageModel, PackageConfigs, ConfigExecutor, PackageOutputs, PackageResponse, PackageExecutor, OutputImage
+from components.DrawMatches.src.models.PackageModel import (
+    PackageModel,
+    PackageConfigs,
+    ConfigExecutor,
+    DrawMatches,
+    DrawMatchesResponse,
+    DrawMatchesOutputs,
+    OutputVisualizationMatches,
+)
 
 
-def build_response(context):
-    outputImage = OutputImage(value=context.image)
-    Outputs = PackageOutputs(outputImage=outputImage)
-    packageResponse = PackageResponse(outputs=Outputs)
-    packageExecutor = PackageExecutor(value=packageResponse)
-    executor = ConfigExecutor(value=packageExecutor)
-    packageConfigs = PackageConfigs(executor=executor)
+def build_response_draw_matches(context):
+    visualization_matches = OutputVisualizationMatches(value=context.visualization_matches)
+
+    outputs = DrawMatchesOutputs(
+        VisualizationMatches=visualization_matches,
+    )
+
+    response = DrawMatchesResponse(outputs=outputs)
+    executor = DrawMatches(value=response)
+    configExecutor = ConfigExecutor(value=executor)
+    packageConfigs = PackageConfigs(executor=configExecutor)
     package = PackageHelper(packageModel=PackageModel, packageConfigs=packageConfigs)
-    packageModel = package.build_model(context)
-    return packageModel
+
+    return package.build_model(context)
